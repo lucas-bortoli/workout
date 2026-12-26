@@ -1,0 +1,11 @@
+#!/bin/sh
+
+# Conventional Commits permits a type, an optional scope and breaking-change
+# marker, then a non-empty description. The rest of the message is unrestricted.
+subject=$(sed -n '1p' "$1")
+if printf '%s\n' "$subject" | LC_ALL=C grep -Eq '^[a-z][a-z0-9-]*(\([^)]+\))?!?: [^[:space:]].*$'; then
+  exit 0
+fi
+
+printf '%s\n' 'Invalid commit message. Use type(scope): description, for example: feat(timer): add rest timer.' >&2
+exit 1

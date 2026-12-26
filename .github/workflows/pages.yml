@@ -1,0 +1,58 @@
+name: Build and deploy
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.project.outputs.ready }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: project
+        run: |
+          if [ -f package.json ] && [ -f package-lock.json ]; then
+            echo 'ready=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'ready=false' >> "$GITHUB_OUTPUT"
+            echo 'App and lockfile are not present yet; skipping build.'
+          fi
+      - uses: actions/setup-node@v4
+        if: steps.project.outputs.ready == 'true'
+        with:
+          node-version: 24
+          cache: npm
+      - if: steps.project.outputs.ready == 'true'
+        run: npm ci
+      - if: steps.project.outputs.ready == 'true'
+        run: npm run build
+      - uses: actions/upload-pages-artifact@v4
+        if: steps.project.outputs.ready == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+        with:
+          path: dist
+
+  deploy:
+    if: needs.build.outputs.ready == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
