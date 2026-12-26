@@ -1,6 +1,13 @@
 import { Button } from '@/components/ui/button'
 import { useEffect, useRef, useState } from 'react'
-import { Activity as ActivityIcon, Dumbbell, Footprints, Sprout } from 'lucide-react'
+import {
+  Activity as ActivityIcon,
+  Dumbbell,
+  Footprints,
+  Home,
+  Settings,
+  Sprout,
+} from 'lucide-react'
 import { Setup } from './components/Setup'
 import { DeviceSettings } from './components/DeviceSettings'
 import { Session } from './data/session'
@@ -16,7 +23,7 @@ import { Strength } from './features/Strength'
 import { finishRest } from './domain/rest'
 import { routeDistance } from './domain/route'
 
-type Screen = 'home' | 'strength' | 'cardio' | 'habits' | 'activity' | 'measurements'
+type Screen = 'home' | 'strength' | 'cardio' | 'habits' | 'activity' | 'measurements' | 'settings'
 const sections = [
   {
     screen: 'strength' as const,
@@ -61,6 +68,21 @@ function App() {
   const [editingMeasurement, setEditingMeasurement] = useState<string | undefined>()
   const [editingWorkout, setEditingWorkout] = useState<string | undefined>()
   const changeRevision = useRef(0)
+  const navigation = [
+    { screen: 'home' as const, title: 'Home', icon: Home },
+    ...sections.map(({ screen, title, icon }) => ({
+      screen,
+      title:
+        screen === 'strength'
+          ? 'Strength'
+          : screen === 'cardio'
+            ? 'Cardio'
+            : screen === 'activity'
+              ? 'Activity'
+              : title,
+      icon,
+    })),
+  ]
 
   async function unlock(passphrase: string, access?: RepositoryAccess) {
     setBusy(true)
@@ -134,17 +156,63 @@ function App() {
     return <Setup hasDraft={hasDraft} busy={busy} error={error} onUnlock={unlock} />
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-3xl flex-col px-5 pb-12 pt-10 sm:px-8 sm:pt-16">
-      <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
+    <main className="mx-auto flex min-h-dvh max-w-5xl flex-col px-4 pb-28 pt-5 sm:px-8 sm:pb-12 sm:pt-8">
+      <header className="mb-5 flex items-center justify-between gap-3 border-b pb-4">
         <div>
-          <p className="eyebrow">Your personal fitness tracker</p>
-          <h1 className="mt-2 text-4xl font-semibold tracking-tight">Workout</h1>
+          <p className="eyebrow">Personal fitness</p>
+          <h1 className="text-2xl font-semibold tracking-tight">Workout</h1>
         </div>
-        <Button disabled={busy} onClick={() => void save()}>
-          {busy ? 'Saving…' : 'Save'}
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Settings"
+            onClick={() => setScreen('settings')}
+          >
+            <Settings aria-hidden="true" size={20} />
+          </Button>
+          <Button disabled={busy} onClick={() => void save()}>
+            {busy ? 'Saving…' : 'Save'}
+          </Button>
+        </div>
       </header>
-      <div aria-live="polite" className="mb-5 text-sm text-muted-foreground">
+      <nav aria-label="Main navigation" className="app-navigation">
+        {navigation.map(({ screen: destination, title, icon: Icon }) => (
+          <button
+            key={destination}
+            type="button"
+            aria-label={title}
+            aria-describedby={
+              (destination === 'strength' && data.strength.some((item) => !item.finishedAt)) ||
+              (destination === 'cardio' && data.activeCardio)
+                ? `${destination}-in-progress`
+                : undefined
+            }
+            className="nav-item"
+            aria-current={
+              screen === destination || (screen === 'measurements' && destination === 'activity')
+                ? 'page'
+                : undefined
+            }
+            onClick={() => {
+              if (destination === 'strength') setEditingWorkout(undefined)
+              setScreen(destination)
+            }}
+          >
+            <Icon aria-hidden="true" size={20} />
+            <span>{title}</span>
+            {((destination === 'strength' && data.strength.some((item) => !item.finishedAt)) ||
+              (destination === 'cardio' && data.activeCardio)) && (
+              <span className="nav-indicator">
+                <span id={`${destination}-in-progress`} className="sr-only">
+                  Session in progress
+                </span>
+              </span>
+            )}
+          </button>
+        ))}
+      </nav>
+      <div aria-live="polite" className="mb-4 min-h-5 text-xs text-muted-foreground">
         {message}
       </div>
       {error && (
@@ -179,9 +247,13 @@ function App() {
           change({ ...current, activeCardio: { ...active, route: [...active.route, point] } })
         }}
       />
-      {screen !== 'home' && (
-        <Button variant="ghost" className="mb-5 self-start" onClick={() => setScreen('home')}>
-          ← Home
+      {(screen === 'measurements' || screen === 'settings') && (
+        <Button
+          variant="ghost"
+          className="mb-4 self-start"
+          onClick={() => setScreen(screen === 'measurements' ? 'activity' : 'home')}
+        >
+          ← {screen === 'measurements' ? 'Activity' : 'Home'}
         </Button>
       )}
       {screen === 'home' && (
@@ -203,7 +275,12 @@ function App() {
           ))}
         </section>
       )}
-      {screen === 'home' && <DeviceSettings session={session} />}
+      {screen === 'settings' && (
+        <>
+          <h2>Settings</h2>
+          <DeviceSettings session={session} />
+        </>
+      )}
       {screen === 'strength' && (
         <Strength data={data} onChange={change} initialWorkoutId={editingWorkout} />
       )}

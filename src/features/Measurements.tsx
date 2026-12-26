@@ -62,7 +62,7 @@ export function Measurements({ data, onChange, onDone, initial }: Props) {
       <h2>{initial ? 'Edit measurements' : 'Log measurements'}</h2>
       <p className="text-muted-foreground">Fill in only the measurements you have.</p>
       <form onSubmit={submit} className="stack">
-        {measurementNames.map((name) => (
+        {measurementNames.slice(0, 2).map((name) => (
           <label key={name}>
             {labels[name]}
             <Input
@@ -75,6 +75,24 @@ export function Measurements({ data, onChange, onDone, initial }: Props) {
             />
           </label>
         ))}
+        <details open={measurementNames.slice(2).some((name) => Boolean(initial?.values[name]))}>
+          <summary className="cursor-pointer font-medium">More measurements</summary>
+          <div className="stack mt-4">
+            {measurementNames.slice(2).map((name) => (
+              <label key={name}>
+                {labels[name]}
+                <Input
+                  type="number"
+                  inputMode="decimal"
+                  min="0.01"
+                  step="any"
+                  value={values[name] ?? ''}
+                  onChange={(event) => setValues({ ...values, [name]: event.target.value })}
+                />
+              </label>
+            ))}
+          </div>
+        </details>
         {error && (
           <p role="alert" className="text-destructive">
             {error}

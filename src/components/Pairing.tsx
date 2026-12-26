@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import { z } from 'zod'
 import { Button } from '@/components/ui/button'
+import { Textarea } from '@/components/ui/textarea'
 import type { RepositoryAccess } from '../data/github'
 
 const pairingSchema = z.object({
@@ -15,17 +16,51 @@ const pairingSchema = z.object({
   }),
 })
 
+function parsePairing(code: string) {
+  try {
+    const payload: unknown = JSON.parse(code)
+    const result = pairingSchema.safeParse(payload)
+    return result.success ? result.data : null
+  } catch {
+    return null
+  }
+}
+
 export function ShowPairing({ code, onClose }: { code: string; onClose: () => void }) {
+  const [copyStatus, setCopyStatus] = useState('')
+  async function copyCode() {
+    try {
+      await navigator.clipboard.writeText(code)
+      setCopyStatus('Setup JSON copied.')
+    } catch {
+      setCopyStatus('Could not copy automatically. Select and copy the JSON below.')
+    }
+  }
   return (
     <section className="panel stack" aria-label="Pair another device">
       <h2>Pair another device</h2>
       <p>
-        This code contains your repository token and passphrase. Anyone who scans it can access your
-        data. Show it only in private.
+        The QR code and JSON contain your repository token and passphrase. Anyone with either can
+        access your data. Share them only in private.
       </p>
       <div className="self-center rounded-lg bg-white p-4">
         <QRCodeSVG value={code} size={256} level="M" />
       </div>
+      <details>
+        <summary className="cursor-pointer font-medium">Copy setup JSON</summary>
+        <div className="stack mt-3">
+          <label>
+            Setup JSON
+            <Textarea readOnly value={code} rows={4} onFocus={(event) => event.target.select()} />
+          </label>
+          <Button type="button" variant="outline" onClick={() => void copyCode()}>
+            Copy JSON
+          </Button>
+          <p role="status" className="text-sm text-muted-foreground">
+            {copyStatus}
+          </p>
+        </div>
+      </details>
       <Button variant="outline" onClick={onClose}>
         Hide code
       </Button>
@@ -37,6 +72,43 @@ interface ScannerProps {
   onPair: (passphrase: string, access: RepositoryAccess) => void
   onClose: () => void
 }
+
+export function PairingImport({ onPair, onClose }: ScannerProps) {
+  const [code, setCode] = useState('')
+  const [error, setError] = useState('')
+  return (
+    <section className="panel stack" aria-label="Paste setup JSON">
+      <h2>Paste setup JSON</h2>
+      <p>Paste the setup JSON copied from your other device.</p>
+      <label>
+        Setup JSON
+        <Textarea value={code} onChange={(event) => setCode(event.target.value)} rows={5} />
+      </label>
+      {error && (
+        <p role="alert" className="text-destructive">
+          {error}
+        </p>
+      )}
+      <Button
+        type="button"
+        onClick={() => {
+          const parsed = parsePairing(code)
+          if (!parsed) {
+            setError('This is not valid Workout setup JSON.')
+            return
+          }
+          onPair(parsed.passphrase, parsed.access)
+        }}
+      >
+        Use setup JSON
+      </Button>
+      <Button variant="outline" type="button" onClick={onClose}>
+        Cancel
+      </Button>
+    </section>
+  )
+}
+
 export function PairingScanner({ onPair, onClose }: ScannerProps) {
   const video = useRef<HTMLVideoElement>(null)
   const callback = useRef(onPair)
@@ -57,19 +129,14 @@ export function PairingScanner({ onPair, onClose }: ScannerProps) {
           video.current,
           (result) => {
             if (!result || cancelled) return
-            try {
-              const payload: unknown = JSON.parse(result.getText())
-              const parsed = pairingSchema.safeParse(payload)
-              if (!parsed.success) {
-                setError('This is not a Workout pairing code.')
-                return
-              }
-              cancelled = true
-              stop?.()
-              callback.current(parsed.data.passphrase, parsed.data.access)
-            } catch {
+            const parsed = parsePairing(result.getText())
+            if (!parsed) {
               setError('This is not a Workout pairing code.')
+              return
             }
+            cancelled = true
+            stop?.()
+            callback.current(parsed.passphrase, parsed.access)
           },
         )
         stop = () => controls.stop()

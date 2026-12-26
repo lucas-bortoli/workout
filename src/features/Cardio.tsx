@@ -103,7 +103,9 @@ export function Cardio({ data, onChange, onDone }: Props) {
         </>
       ) : (
         <form onSubmit={submit} className="stack">
-          <h3>{active.activity}</h3>
+          <h3>
+            {active.activity} · {active.segmentStart === null ? 'Paused' : 'In progress'}
+          </h3>
           <p className="text-3xl tabular-nums" role="timer">
             {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
           </p>
@@ -161,49 +163,56 @@ export function Cardio({ data, onChange, onDone }: Props) {
               )}
             </>
           )}
-          <label>
-            Distance (km), optional
-            <Input
-              type="number"
-              min="0"
-              step="any"
-              inputMode="decimal"
-              value={details.distance}
-              onChange={(event) => updateDetails('distance', event.target.value)}
-              placeholder={routeDistance(active.route).toFixed(2)}
-            />
-          </label>
-          {active.activity === 'Stairmaster' && (
-            <>
+          <details className="panel" open={Object.values(details).some(Boolean)}>
+            <summary className="cursor-pointer font-medium">
+              Session details <span className="font-normal text-muted-foreground">· optional</span>
+            </summary>
+            <div className="stack mt-4">
               <label>
-                Floors, optional
+                Distance (km), optional
                 <Input
                   type="number"
                   min="0"
                   step="any"
-                  value={details.floors}
-                  onChange={(event) => updateDetails('floors', event.target.value)}
+                  inputMode="decimal"
+                  value={details.distance}
+                  onChange={(event) => updateDetails('distance', event.target.value)}
+                  placeholder={routeDistance(active.route).toFixed(2)}
                 />
               </label>
+              {active.activity === 'Stairmaster' && (
+                <>
+                  <label>
+                    Floors, optional
+                    <Input
+                      type="number"
+                      min="0"
+                      step="any"
+                      value={details.floors}
+                      onChange={(event) => updateDetails('floors', event.target.value)}
+                    />
+                  </label>
+                  <label>
+                    Level, optional
+                    <Input
+                      type="number"
+                      min="0"
+                      step="any"
+                      value={details.level}
+                      onChange={(event) => updateDetails('level', event.target.value)}
+                    />
+                  </label>
+                </>
+              )}
               <label>
-                Level, optional
-                <Input
-                  type="number"
-                  min="0"
-                  step="any"
-                  value={details.level}
-                  onChange={(event) => updateDetails('level', event.target.value)}
+                Notes
+                <Textarea
+                  value={details.notes}
+                  onChange={(event) => updateDetails('notes', event.target.value)}
                 />
               </label>
-            </>
-          )}
-          <label>
-            Notes
-            <Textarea
-              value={details.notes}
-              onChange={(event) => updateDetails('notes', event.target.value)}
-            />
-          </label>
+            </div>
+          </details>
           <Button>Finish session</Button>
         </form>
       )}

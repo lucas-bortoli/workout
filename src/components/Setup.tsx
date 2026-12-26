@@ -3,7 +3,7 @@ import { Input } from '@/components/ui/input'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import type { RepositoryAccess } from '../data/github'
-import { PairingScanner } from './Pairing'
+import { PairingImport, PairingScanner } from './Pairing'
 
 interface Props {
   hasDraft: boolean
@@ -18,8 +18,18 @@ export function Setup({ hasDraft, busy, error, onUnlock }: Props) {
   const [repository, setRepository] = useState('')
   const [token, setToken] = useState('')
   const [scanning, setScanning] = useState(false)
+  const [pasting, setPasting] = useState(false)
   const [connectAnother, setConnectAnother] = useState(false)
   const needsCredentials = !hasDraft || connectAnother
+
+  function applyPairing(secret: string, access: RepositoryAccess) {
+    setPassphrase(secret)
+    setOwner(access.owner)
+    setRepository(access.repository)
+    setToken(access.token)
+    setScanning(false)
+    setPasting(false)
+  }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -50,22 +60,21 @@ export function Setup({ hasDraft, busy, error, onUnlock }: Props) {
           {connectAnother ? 'Use local draft' : 'Recover or connect with repository details'}
         </Button>
       )}
-      {scanning && (
-        <PairingScanner
-          onClose={() => setScanning(false)}
-          onPair={(secret, access) => {
-            setPassphrase(secret)
-            setOwner(access.owner)
-            setRepository(access.repository)
-            setToken(access.token)
-            setScanning(false)
-          }}
-        />
+      {needsCredentials && scanning && (
+        <PairingScanner onClose={() => setScanning(false)} onPair={applyPairing} />
       )}
-      {needsCredentials && !scanning && (
-        <Button type="button" variant="outline" className="mt-6" onClick={() => setScanning(true)}>
-          Scan setup code
-        </Button>
+      {needsCredentials && pasting && (
+        <PairingImport onClose={() => setPasting(false)} onPair={applyPairing} />
+      )}
+      {needsCredentials && !scanning && !pasting && (
+        <div className="row mt-6 flex-wrap">
+          <Button type="button" variant="outline" onClick={() => setScanning(true)}>
+            Scan setup code
+          </Button>
+          <Button type="button" variant="outline" onClick={() => setPasting(true)}>
+            Paste setup JSON
+          </Button>
+        </div>
       )}
       <form onSubmit={handleSubmit} className="mt-8 flex flex-col gap-4">
         {needsCredentials && (

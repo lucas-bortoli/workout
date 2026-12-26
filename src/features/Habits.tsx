@@ -111,16 +111,23 @@ export function Habits({ data, onChange }: Props) {
                 </ul>
               </details>
             )}
-            <Button
-              variant="ghost"
-              className=""
-              onClick={() => {
-                if (confirm(`Delete ${habit.name} and its history?`))
-                  onChange({ ...data, habits: data.habits.filter((item) => item.id !== habit.id) })
-              }}
-            >
-              Delete counter
-            </Button>
+            <details>
+              <summary className="cursor-pointer text-sm text-muted-foreground">
+                Counter settings
+              </summary>
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  if (confirm(`Delete ${habit.name} and its history?`))
+                    onChange({
+                      ...data,
+                      habits: data.habits.filter((item) => item.id !== habit.id),
+                    })
+                }}
+              >
+                Delete counter
+              </Button>
+            </details>
           </article>
         )
       })}

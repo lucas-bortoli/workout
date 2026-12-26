@@ -103,7 +103,7 @@ export class Session {
     return this.state.data
   }
 
-  /** Return secrets for an explicitly requested, short-lived device-pairing QR. */
+  /** Return secrets for an explicitly requested, short-lived device-pairing code. */
   pairingCode(): string {
     return JSON.stringify({
       kind: 'workout-pairing',

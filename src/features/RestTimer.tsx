@@ -45,7 +45,10 @@ export function RestTimer({ data, onFinish }: Props) {
     Math.max(0, Math.floor((now - rest.startedAt) / 1000)),
   )
   return (
-    <div className="panel row mb-5 items-center justify-between" role="timer">
+    <div
+      className="panel row sticky top-2 z-20 mb-5 items-center justify-between shadow-sm"
+      role="timer"
+    >
       <span>
         Rest: {elapsed} / {REST_DURATION_SECONDS} seconds
       </span>
