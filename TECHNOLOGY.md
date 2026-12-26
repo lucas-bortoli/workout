@@ -11,3 +11,5 @@
 - **Data:** A user-provided private GitHub repository storing encrypted snapshots; see [DATA.md](DATA.md).
 
 Keep the app small, quick, and efficient at runtime and throughout development and testing. Prefer dependencies that serve a clear need.
+
+Follow the [coding style guidelines](.agents/skills/coding-style/SKILL.md) for TypeScript, JavaScript, and React.

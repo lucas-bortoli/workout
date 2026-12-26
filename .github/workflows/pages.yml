@@ -37,7 +37,19 @@ jobs:
       - if: steps.project.outputs.ready == 'true'
         run: npm ci
       - if: steps.project.outputs.ready == 'true'
+        run: npm run format:check
+      - if: steps.project.outputs.ready == 'true'
+        run: npm run lint
+      - if: steps.project.outputs.ready == 'true'
+        run: npm test
+      - if: steps.project.outputs.ready == 'true'
         run: npm run build
+      - if: steps.project.outputs.ready == 'true'
+        run: npx playwright install --with-deps chromium webkit
+      - if: steps.project.outputs.ready == 'true'
+        run: npm run test:e2e
+        env:
+          PW_PREVIEW: '1'
       - uses: actions/upload-pages-artifact@v4
         if: steps.project.outputs.ready == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
         with:
