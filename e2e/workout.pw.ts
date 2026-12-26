@@ -129,6 +129,7 @@ test('the built app shell opens offline after service worker installation', asyn
 test('logs and edits a strength set, then records a skipped rest', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.clock.install({ time: new Date('2026-12-25T12:00:00Z') })
+  await page.clock.pauseAt(new Date('2026-12-25T12:00:01Z'))
   await page.route('https://api.github.com/repos/alice/fitness**', (route) => {
     const url = route.request().url()
     return route.fulfill(url.includes('/contents/') ? { status: 404 } : { json: { private: true } })
